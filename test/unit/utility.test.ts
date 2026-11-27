@@ -89,12 +89,6 @@ describe('Utility', () => {
       assert.deepEqual(arr, [123, 678, 900]);
     });
 
-    it('removeFalseyExceptZero', () => {
-      var arr = [1, 4, 0, null, NaN, undefined, 3];
-      Util.array.removeFalseyExceptZero(arr);
-      assert.deepEqual(arr, [1, 4, 0, 3]);
-    });
-
     it('moveEl in-place', () => {
       var arr = [0, 1, 2, 3, 4, 5];
       Util.array.moveEl(arr, 5, 1);
@@ -141,13 +135,6 @@ describe('Utility', () => {
 
       arrays = [[9, 10, 11, 12], [1, 2, 3, 4], [1, 2, 3, 4]];
       assert.deepEqual(Util.array.intersectMany(arrays), []);
-    });
-
-    it('flatten', () => {
-      assert.deepEqual(Util.array.flatten<unknown>([[1], [2], [3, [[4], 'foo', 'bar']]]), [1, 2, 3, 4, 'foo', 'bar']);
-      assert.deepEqual(Util.array.flatten([]), []);
-      assert.deepEqual(Util.array.flatten(null), null);
-      assert.deepEqual(Util.array.flatten('foo'), 'foo');
     });
   });
 

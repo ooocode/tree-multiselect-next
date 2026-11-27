@@ -19,6 +19,7 @@ div.tree-multiselect {
   --tm-focus-ring: rgba(37, 99, 235, 0.2);
   --tm-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.28);
   --tm-radius: 12px;
+  --tm-radius-md: 8px;
   --tm-radius-sm: 6px;
 
   background: var(--tm-bg);
@@ -84,13 +85,17 @@ div.tree-multiselect {
     flex: 1 1 50%;
   }
 
-  div.item {
+  div.item,
+  div.title {
     align-items: center;
     border-radius: var(--tm-radius-sm);
-    color: inherit;
     display: flex;
     min-height: 32px;
     padding: 4px 8px;
+  }
+
+  div.item {
+    color: inherit;
     position: relative;
     transition: background-color 120ms ease;
 
@@ -137,13 +142,8 @@ div.tree-multiselect {
   }
 
   div.title {
-    align-items: center;
-    border-radius: var(--tm-radius-sm);
     color: var(--tm-text-muted);
-    display: flex;
     font-weight: 600;
-    min-height: 32px;
-    padding: 4px 8px;
     transition: background-color 120ms ease, color 120ms ease;
 
     &:hover {
@@ -203,7 +203,7 @@ div.tree-multiselect {
   > div.selected > div.item {
     background: var(--tm-surface);
     border: 1px solid var(--tm-border);
-    border-radius: 8px;
+    border-radius: var(--tm-radius-md);
     margin-bottom: 6px;
     overflow: hidden;
     padding: 5px 8px;
@@ -264,7 +264,7 @@ div.tree-multiselect {
   div.temp-description-popup {
     background: var(--tm-bg);
     border: 1px solid var(--tm-border);
-    border-radius: 8px;
+    border-radius: var(--tm-radius-md);
     box-shadow: var(--tm-shadow);
     color: var(--tm-text);
     font-size: 13px;
@@ -297,7 +297,7 @@ div.tree-multiselect {
     input.search {
       background: var(--tm-bg);
       border: 1px solid var(--tm-border);
-      border-radius: 8px;
+      border-radius: var(--tm-radius-md);
       color: var(--tm-text);
       flex: 1 1 auto;
       font: inherit;

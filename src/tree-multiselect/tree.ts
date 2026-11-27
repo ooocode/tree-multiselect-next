@@ -9,8 +9,6 @@ import type Item from './ast/item.js';
 import type Section from './ast/section.js';
 import type { ResolvedTreeMultiselectOptions, TreeMultiselectItem } from './types.js';
 
-const SEARCH_HIT_ATTR = 'searchhit';
-
 function findDirectCheckbox (parent: HTMLElement): HTMLInputElement | null {
   for (let child = parent.firstElementChild; child !== null; child = child.nextElementSibling) {
     if (child.tagName === 'INPUT' && (child as HTMLInputElement).type === 'checkbox') {
@@ -20,6 +18,13 @@ function findDirectCheckbox (parent: HTMLElement): HTMLInputElement | null {
   return null;
 }
 
+function setItemChecked (node: HTMLElement | null, checked: boolean): void {
+  let input = node && findDirectCheckbox(node);
+  if (input) {
+    input.checked = checked;
+  }
+}
+
 export default class Tree {
   id: number;
   selectNode: HTMLSelectElement;
@@ -27,9 +32,11 @@ export default class Tree {
   params: ResolvedTreeMultiselectOptions;
 
   uiBuilder!: UiBuilder;
-  treeContainer!: HTMLElement;
   selectionContainer!: HTMLElement;
   selectedContainer!: HTMLElement;
+  // whether the side panel is actually in the document; owned by UiBuilder so
+  // every "panel-only" feature reads the same fact
+  hasSidePanel!: boolean;
 
   // data-key is key, provides DOM node
   astItems!: Record<string, Item>;
@@ -75,7 +82,9 @@ export default class Tree {
       }
     }
 
-    this.armRemoveSelectedOnClick();
+    if (this.hasSidePanel) {
+      this.armRemoveSelectedOnClick();
+    }
     this.updateSelectedAndOnChange();
 
     this.render(true);
@@ -95,28 +104,22 @@ export default class Tree {
 
     this.remove();
 
-    let children = this.selectNode.children;
-    for (let ii = 0; ii < children.length; ++ii) {
-      let child = children[ii];
-      if (child.tagName !== 'OPTION') {
-        continue;
-      }
-      let option = child as HTMLOptionElement;
+    this.optionElements().forEach((option) => {
       if (selectedValues.has(option.value)) {
         option.setAttribute('selected', 'selected');
       } else {
         option.removeAttribute('selected');
       }
-    }
+    });
 
     this.initialize();
   }
 
   resetState (): void {
     this.uiBuilder = new UiBuilder(this.selectNode, this.params.hideSidePanel);
-    this.treeContainer = this.uiBuilder.treeContainer;
     this.selectionContainer = this.uiBuilder.selectionContainer;
     this.selectedContainer = this.uiBuilder.selectedContainer;
+    this.hasSidePanel = this.uiBuilder.hasSidePanel;
 
     this.astItems = {};
     this.astSections = {};
@@ -191,10 +194,10 @@ export default class Tree {
           lookupPosition = lookupPosition.children[sectionPart];
         } else {
           let newSection = Ast.createSection({
-            treeId: this.id,
             id: sectionId,
             name: sectionPart
           });
+          this.astSections[sectionId] = newSection;
           ++sectionId;
 
           lookupPosition.arr.push(newSection);
@@ -212,16 +215,16 @@ export default class Tree {
     }
     keysToAdd.push(...keysToAddAtEnd);
     this.keysToAdd = keysToAdd;
-    Util.array.uniq(this.keysToAdd);
     return data;
   }
 
+  // Pure rendering: the AST registries are filled in createAst(), so this only
+  // turns each node into DOM in place.
   generateHtml (astArr: (Item | Section)[], parentNode: HTMLElement): void {
     for (let ii = 0; ii < astArr.length; ++ii) {
       const astObj = astArr[ii];
       if (astObj.isSection()) {
         const astSection = astObj as Section;
-        this.astSections[astSection.id as number] = astSection;
 
         let createCheckboxes = this.params.allowBatchSelection;
         let disableCheckboxes = this.params.freeze;
@@ -230,7 +233,6 @@ export default class Tree {
         this.generateHtml(astSection.items, node);
       } else if (astObj.isItem()) {
         const astItem = astObj as Item;
-        this.astItems[astItem.id as number] = astItem;
 
         let createCheckboxes = !this.params.onlyBatchSelection;
         let disableCheckboxes = this.params.freeze;
@@ -243,13 +245,10 @@ export default class Tree {
   popupDescriptionHover (): void {
     onDelegated<HTMLElement>(this.selectionContainer, 'mouseover', 'div.item > span.description', (descriptionNode) => {
       let itemNode = descriptionNode.parentElement as HTMLElement;
-      let description = itemNode.getAttribute('data-description');
+      let description = this.astItems[Util.getKey(itemNode)].description;
 
-      let descriptionDiv = document.createElement('div');
-      descriptionDiv.className = 'temp-description-popup';
+      let descriptionDiv = Util.dom.createNode('div', { class: 'temp-description-popup' });
       descriptionDiv.innerHTML = description as string;
-
-      descriptionDiv.style.position = 'absolute';
 
       itemNode.appendChild(descriptionDiv);
     });
@@ -279,18 +278,16 @@ export default class Tree {
       if (checkbox.checked) {
         // TODO why does this always take this branch
         this.keysToAdd.push(...keys);
-        Util.array.uniq(this.keysToAdd);
       } else {
         this.keysToRemove.push(...keys);
-        Util.array.uniq(this.keysToRemove);
       }
       this.render();
     });
   }
 
   redrawSectionCheckboxes (sectionNode: HTMLElement = this.selectionContainer): number {
-    // Items without a checkbox (onlyBatchSelection) fall back to the canonical
-    // selection list for their checked state.
+    // Membership comes from selectedKeys only: render() has just written every
+    // item checkbox from it, so reading the DOM back would be the same answer.
     return this.redrawSectionCheckbox(sectionNode, new Set(this.selectedKeys));
   }
 
@@ -304,10 +301,7 @@ export default class Tree {
       if (childEl.classList.contains('section')) {
         returnVal &= this.redrawSectionCheckbox(childEl, selectedKeys);
       } else if (childEl.classList.contains('item')) {
-        let checkbox = findDirectCheckbox(childEl);
-        let isChecked = checkbox ? checkbox.checked : selectedKeys.has(Util.getKey(childEl));
-
-        if (isChecked) {
+        if (selectedKeys.has(Util.getKey(childEl))) {
           returnVal &= ~0b10;
         } else {
           returnVal &= ~0b01;
@@ -362,7 +356,7 @@ export default class Tree {
   }
 
   createSearchBar (parentNode: HTMLElement): void {
-    let searchObj = new Search(SEARCH_HIT_ATTR, this.astItems, this.astSections, this.params.searchParams);
+    let searchObj = new Search(this.astItems, this.astSections, this.params.searchParams);
 
     let searchNode = Util.dom.createNode('input', { class: 'search', placeholder: 'Search...' });
     parentNode.appendChild(searchNode);
@@ -397,9 +391,7 @@ export default class Tree {
     let keys: number[] = [];
     for (let key in this.astItems) {
       let astItem = this.astItems[key];
-      let node = astItem.node as HTMLElement;
-      if (!node.hasAttribute(SEARCH_HIT_ATTR) ||
-        node.getAttribute(SEARCH_HIT_ATTR) === 'true') {
+      if (!astItem.isNotSearchHit()) {
         keys.push(astItem.id as number);
       }
     }
@@ -428,7 +420,7 @@ export default class Tree {
       this.render();
     });
 
-    if (this.params.sortable && !this.params.freeze) {
+    if (this.params.sortable && !this.params.freeze && this.hasSidePanel) {
       makeSelectedPanelSortable(this.selectedContainer, (startIndex, endIndex) => {
         Util.array.moveEl(this.selectedKeys, startIndex, endIndex);
         this.render();
@@ -472,11 +464,7 @@ export default class Tree {
       }
 
       // uncheck these checkboxes (items only have one when !onlyBatchSelection)
-      let selectionNode = this.astItems[this.keysToRemove[ii]].node as HTMLElement;
-      let selectionInput = selectionNode.getElementsByTagName('INPUT')[0] as HTMLInputElement | undefined;
-      if (selectionInput) {
-        selectionInput.checked = false;
-      }
+      setItemChecked(this.astItems[this.keysToRemove[ii]].node as HTMLElement, false);
     }
 
     Util.array.subtract(this.selectedKeys, this.keysToRemove);
@@ -488,18 +476,14 @@ export default class Tree {
       let key = this.keysToAdd[jj];
       let astItem = this.astItems[key];
 
-      let selectedNode = Util.dom.createSelected(astItem, this.params.freeze, this.params.showSectionOnSelected);
-      this.selectedNodes[astItem.id as number] = selectedNode;
-      newSelectedNodes.appendChild(selectedNode);
+      if (this.hasSidePanel) {
+        let selectedNode = Util.dom.createSelected(astItem, this.params.freeze, this.params.showSectionOnSelected);
+        this.selectedNodes[astItem.id as number] = selectedNode;
+        newSelectedNodes.appendChild(selectedNode);
+      }
 
       // check the checkboxes
-      let inputNode = astItem.node as HTMLElement | null;
-      if (inputNode) {
-        let input = inputNode.getElementsByTagName('INPUT')[0] as HTMLInputElement | undefined;
-        if (input) {
-          input.checked = true;
-        }
-      }
+      setItemChecked(astItem.node, true);
     }
 
     if (newSelectedNodes.childNodes.length) {

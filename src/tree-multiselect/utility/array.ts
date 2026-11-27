@@ -10,25 +10,6 @@ function filterInPlace<T> (arr: T[], pred: (val: T) => boolean): void {
   arr.length = idx;
 }
 
-export function flatten<T> (arr: Array<T | T[]>, r?: T[]): T[];
-export function flatten (arr: null): null;
-export function flatten (arr: string): string;
-export function flatten (arr: unknown, r: unknown[] = []): unknown {
-  if (!Array.isArray(arr)) {
-    return arr;
-  }
-
-  for (var ii = 0; ii < arr.length; ++ii) {
-    if (Array.isArray(arr[ii])) {
-      flatten(arr[ii], r);
-    } else {
-      r.push(arr[ii]);
-    }
-  }
-
-  return r;
-}
-
 export function uniq<T> (arr: T[]): void {
   var hash: Record<PropertyKey, boolean> = {};
 
@@ -37,13 +18,6 @@ export function uniq<T> (arr: T[]): void {
     var returnVal = !hash[key];
     hash[key] = true;
     return returnVal;
-  };
-  filterInPlace(arr, pred);
-}
-
-export function removeFalseyExceptZero<T> (arr: T[]): void {
-  var pred = function (val: T): boolean {
-    return !!val || val === 0;
   };
   filterInPlace(arr, pred);
 }

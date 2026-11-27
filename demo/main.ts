@@ -7,7 +7,7 @@ treeMultiselect(document.querySelector('#test-select') as HTMLSelectElement, {
   sortable: true,
   selectAllText: '全选',
   unselectAllText: '全不选',
-  hideSidePanel:true,
+  hideSidePanel: true,
   onChange (allSelectedItems) {
     console.log(allSelectedItems);
   }

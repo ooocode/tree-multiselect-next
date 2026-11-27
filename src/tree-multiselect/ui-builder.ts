@@ -1,22 +1,24 @@
+import * as Util from './utility/index.js';
+
 export default class UiBuilder {
   el: HTMLElement;
   treeContainer: HTMLElement;
   selectionContainer: HTMLElement;
+  // still created when hidden so callers never deal with a null container;
+  // `hasSidePanel` is what tells them whether anything in it is reachable
   selectedContainer: HTMLElement;
+  hasSidePanel: boolean;
 
   constructor (el: HTMLElement, hideSidePanel: boolean) {
-    let tree = document.createElement('div');
-    tree.className = 'tree-multiselect';
+    let tree = Util.dom.createNode('div', { class: 'tree-multiselect' });
 
-    let selections = document.createElement('div');
-    selections.className = 'selections';
+    let selections = Util.dom.createNode('div', { class: 'selections' });
     if (hideSidePanel) {
       selections.classList.add('no-border');
     }
     tree.appendChild(selections);
 
-    let selected = document.createElement('div');
-    selected.className = 'selected';
+    let selected = Util.dom.createNode('div', { class: 'selected' });
     if (!hideSidePanel) {
       tree.appendChild(selected);
     }
@@ -25,6 +27,7 @@ export default class UiBuilder {
     this.treeContainer = tree;
     this.selectionContainer = selections;
     this.selectedContainer = selected;
+    this.hasSidePanel = !hideSidePanel;
   }
 
   attach (): void {

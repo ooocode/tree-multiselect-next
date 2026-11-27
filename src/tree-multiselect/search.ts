@@ -1,5 +1,7 @@
 import * as Util from './utility/index.js';
+import { DEFAULT_SEARCH_PARAMS } from './types.js';
 
+import type AstNode from './ast/node.js';
 import type Item from './ast/item.js';
 import type Section from './ast/section.js';
 import type { TreeMultiselectSearchParam } from './types.js';
@@ -7,7 +9,6 @@ import type { TreeMultiselectSearchParam } from './types.js';
 const MAX_SAMPLE_SIZE = 3;
 
 export default class Search {
-  searchHitAttr: string;
   // key: at most three-letter combination, value: array of data-key
   index: Map<string, number[]>;
 
@@ -18,8 +19,7 @@ export default class Search {
 
   searchParams!: TreeMultiselectSearchParam[];
 
-  constructor (searchHitAttr: string, astItems: Record<string, Item>, astSections: Record<string, Section>, searchParams: TreeMultiselectSearchParam[]) {
-    this.searchHitAttr = searchHitAttr;
+  constructor (astItems: Record<string, Item>, astSections: Record<string, Section>, searchParams: TreeMultiselectSearchParam[]) {
     this.index = new Map();
 
     this.astItems = astItems;
@@ -34,19 +34,8 @@ export default class Search {
   setSearchParams (searchParams: TreeMultiselectSearchParam[]): void {
     Util.assert(Array.isArray(searchParams));
 
-    let allowedParams: Record<string, boolean> = {
-      value: true,
-      text: true,
-      description: true,
-      section: true
-    };
-
-    this.searchParams = [];
-    for (let ii = 0; ii < searchParams.length; ++ii) {
-      if (allowedParams[searchParams[ii]]) {
-        this.searchParams.push(searchParams[ii]);
-      }
-    }
+    let allowedParams = new Set<string>(DEFAULT_SEARCH_PARAMS);
+    this.searchParams = searchParams.filter((param) => allowedParams.has(param));
   }
 
   buildIndex (): void {
@@ -92,12 +81,8 @@ export default class Search {
     value = value.trim();
 
     if (!value) {
-      for (let id in this.astItems) {
-        this.astItems[id].removeSearchHitMarker();
-      }
-      for (let id in this.astSections) {
-        this.astSections[id].removeSearchHitMarker();
-      }
+      clearSearchHits(this.astItems);
+      clearSearchHits(this.astSections);
       return;
     }
 
@@ -140,15 +125,22 @@ export default class Search {
       }
     }
 
-    // hide selections
-    for (let id in this.astItems) {
-      let astItem = this.astItems[id];
-      astItem.addSearchHitMarker(shownNodeIdsSet.has(astItem.id as number));
-    }
-    for (let id in this.astSections) {
-      let astSection = this.astSections[id];
-      astSection.addSearchHitMarker(sectionsToNotHide.has(astSection.id as number));
-    }
+    // hide selections; each node remembers what it last wrote, so no-op
+    // markers cost a comparison instead of a DOM write
+    syncSearchHits(this.astItems, shownNodeIdsSet);
+    syncSearchHits(this.astSections, sectionsToNotHide);
+  }
+}
+
+function syncSearchHits (nodes: Record<string, AstNode>, shouldHit: Set<number>): void {
+  for (let id in nodes) {
+    nodes[id].setSearchHit(shouldHit.has(Number(id)));
+  }
+}
+
+function clearSearchHits (nodes: Record<string, AstNode>): void {
+  for (let id in nodes) {
+    nodes[id].clearSearchHit();
   }
 }
 

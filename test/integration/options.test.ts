@@ -165,6 +165,15 @@ describe('Options', () => {
     treeMultiselect(Common.select(), { hideSidePanel: true });
 
     assert.equal(Common.all('div.selected').length, 0);
+    assert(Common.hasClass(Common.all('div.selections')[0], 'no-border'));
+  });
+
+  it('does not arm sorting when the side panel is hidden', () => {
+    Common.appendOptions(Common.select(), '<option value=\'one\' data-section=\'test\'>One</option>');
+    treeMultiselect(Common.select(), { hideSidePanel: true, sortable: true });
+
+    assert.equal(Common.all('div.selected').length, 0);
+    assert.equal(Common.all('.sortable-enabled').length, 0);
   });
 
   it('onlyBatchSelection gives checkboxes to only sections', () => {

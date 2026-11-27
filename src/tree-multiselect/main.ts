@@ -1,4 +1,5 @@
 import Tree from './tree.js';
+import { DEFAULT_SEARCH_PARAMS } from './types.js';
 
 import type { ResolvedTreeMultiselectOptions, TreeMultiselectHandle, TreeMultiselectOptions } from './types.js';
 
@@ -96,7 +97,7 @@ function mergeDefaultOptions (options?: TreeMultiselectOptions): ResolvedTreeMul
     onChange: null,
     onlyBatchSelection: false,
     searchable: false,
-    searchParams: ['value', 'text', 'description', 'section'],
+    searchParams: DEFAULT_SEARCH_PARAMS.slice(),
     sectionDelimiter: '/',
     showSectionOnSelected: true,
     sortable: false,

@@ -1,4 +1,4 @@
-import * as AstCommon from './common.js';
+import AstNode from './node.js';
 
 import * as Util from '../utility/index.js';
 
@@ -14,9 +14,8 @@ export interface ItemOptions {
   selected?: boolean;
 }
 
-export default class Item {
+export default class Item extends AstNode {
   treeId: number | undefined;
-  id: number | undefined;
   value: string | undefined;
   text: string | null | undefined;
   description: string | null | undefined;
@@ -25,9 +24,9 @@ export default class Item {
   disabled: boolean | undefined;
   selected: boolean | undefined;
 
-  node: HTMLElement | null;
-
   constructor (obj?: ItemOptions) {
+    super();
+
     obj = obj || {};
 
     this.treeId = obj.treeId;
@@ -39,8 +38,6 @@ export default class Item {
     this.section = obj.section;
     this.disabled = obj.disabled;
     this.selected = obj.selected;
-
-    this.node = null;
   }
 
   isSection (): false {
@@ -49,19 +46,6 @@ export default class Item {
 
   isItem (): true {
     return true;
-  }
-
-  addSearchHitMarker (isSearchHit: boolean): void {
-    AstCommon.addSearchHitMarker(this.node, isSearchHit);
-  }
-
-  removeSearchHitMarker (isSearchHit?: boolean): void {
-    void isSearchHit;
-    AstCommon.removeSearchHitMarker(this.node);
-  }
-
-  isNotSearchHit (): boolean {
-    return AstCommon.isNotSearchHit(this.node);
   }
 
   render (createCheckboxes: boolean, disableCheckboxes: boolean): HTMLElement {

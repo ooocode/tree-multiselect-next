@@ -1,4 +1,8 @@
-export type TreeMultiselectSearchParam = 'value' | 'text' | 'description' | 'section';
+const SEARCH_PARAMS = ['value', 'text', 'description', 'section'] as const;
+
+export type TreeMultiselectSearchParam = typeof SEARCH_PARAMS[number];
+
+export const DEFAULT_SEARCH_PARAMS: TreeMultiselectSearchParam[] = SEARCH_PARAMS.slice();
 
 export interface TreeMultiselectItem {
   text: string;
